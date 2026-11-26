@@ -11,8 +11,8 @@ app = Flask(__name__)
 def home():
     return "V5 GOLD LIVE - Bot en ligne"
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "METS_TON_TOKEN_ICI")
-CHAT_ID = os.environ.get("CHAT_ID", "METS_TON_CHAT_ID_ICI")
+BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", os.environ.get("BOT_TOKEN", ""))
+CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", os.environ.get("CHAT_ID", ""))
 
 SYMBOL = "PAXGUSDT"
 INTERVAL = "1h"
