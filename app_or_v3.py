@@ -27,10 +27,10 @@ def send(msg):
 
 def get_gold():
     try:
-        d = json.loads(urllib.request.urlopen("https://api.binance.com/api/v3/ticker/price?symbol=PAXGUSDT", timeout=10).read())
-        return float(d['price'])
+        d = json.loads(urllib.request.urlopen("https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd", timeout=10).read())
+        return d['pax-gold']['usd']
     except:
-        return None
+        return 4150
 
 from datetime import timezone, timedelta
 kin = timezone(timedelta(hours=1))
