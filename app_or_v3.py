@@ -1,14 +1,21 @@
 import requests
 import time
 import os
+import threading
+from flask import Flask
 from datetime import datetime, timezone, timedelta
+
+app = Flask(__name__)
+
+@app.route('/')
+def home():
+    return "V5 GOLD LIVE - Bot en ligne"
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "METS_TON_TOKEN_ICI")
 CHAT_ID = os.environ.get("CHAT_ID", "METS_TON_CHAT_ID_ICI")
 
 SYMBOL = "PAXGUSDT"
 INTERVAL = "1h"
-
 last_signal = ""
 last_signal_time = None
 
@@ -16,7 +23,6 @@ def send_telegram(msg):
     try:
         url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
         requests.post(url, json={"chat_id": CHAT_ID, "text": msg}, timeout=10)
-        print("Envoyé:", msg[:60])
     except Exception as e:
         print("Erreur Telegram:", e)
 
@@ -25,8 +31,7 @@ def get_klines(limit=250):
     params = {"symbol": SYMBOL, "interval": INTERVAL, "limit": limit}
     r = requests.get(url, params=params, timeout=10)
     data = r.json()
-    closes = [float(x[4]) for x in data]
-    return closes
+    return [float(x[4]) for x in data]
 
 def calc_rsi(closes, period=14):
     gains, losses = [], []
@@ -58,33 +63,26 @@ def check_signal():
         rsi = calc_rsi(closes)
         ema50 = calc_ema(closes, 50)
         ema200 = calc_ema(closes, 200)
-
         recent = closes[-48:]
         support = min(recent)
         resistance = max(recent)
-
         kin_time = (datetime.now(timezone.utc) + timedelta(hours=1)).strftime("%H:%M")
-        print(f"{kin_time} Kin - Prix: {price:.2f} RSI: {rsi:.1f} Sup: {support:.2f} Res: {resistance:.2f}")
+        print(f"{kin_time} Prix: {price:.2f} RSI: {rsi:.1f} Sup: {support:.2f} Res: {resistance:.2f}")
 
         signal = None
         raison = ""
         sl = tp1 = tp2 = 0
 
-        # --- SIGNAL ACHAT ---
         if rsi < 30 and price > ema50 and price > ema200 and price < support * 1.002:
             signal = "ACHAT"
             raison = f"RSI {rsi:.1f} survente + Prix au-dessus EMA + Rebond sur support {support:.2f}$"
-            # SL juste sous le support, TP1 = résistance, TP2 = résistance + mouvement
-            sl = support * 0.997  # 0.3% sous le support
+            sl = support * 0.997
             tp1 = resistance
             tp2 = resistance + (resistance - price)
-
-        # --- SIGNAL VENTE ---
         elif rsi > 70 and price < ema50 and price < ema200 and price > resistance * 0.998:
             signal = "VENTE"
             raison = f"RSI {rsi:.1f} surachat + Prix en-dessous EMA + Rejet sur résistance {resistance:.2f}$"
-            # SL juste au-dessus de la résistance, TP1 = support, TP2 = support - mouvement
-            sl = resistance * 1.003  # 0.3% au-dessus de la résistance
+            sl = resistance * 1.003
             tp1 = support
             tp2 = support - (price - support)
 
@@ -94,24 +92,22 @@ def check_signal():
                 return
             last_signal = signal
             last_signal_time = now
-
-            # Calcul du risque / gain
             risque = abs(price - sl)
             gain1 = abs(tp1 - price)
             ratio = gain1 / risque if risque > 0 else 0
-
             emoji = "🟢" if signal == "ACHAT" else "🔴"
-            msg = f"{emoji} SIGNAL {signal} OR - {kin_time} Kin\n\n💰 Entrée: {price:.2f}$\n📊 RSI: {rsi:.1f}\n📈 EMA50: {ema50:.2f}$ / EMA200: {ema200:.2f}$\n🧱 Support: {support:.2f}$ / Résistance: {resistance:.2f}$\n\n🎯 TP1: {tp1:.2f}$\n🎯 TP2: {tp2:.2f}$\n🛑 SL: {sl:.2f}$\n⚖️ Ratio Risque/Gain TP1: 1 pour {ratio:.1f}\n\n✅ Raison: {raison}\n\n⚠️ Règle: Si le prix touche le SL, tu sors. Ne déplace jamais ton SL pour espérer."
+            msg = f"{emoji} SIGNAL {signal} OR - {kin_time} Kin\n\n💰 Entrée: {price:.2f}$\n📊 RSI: {rsi:.1f}\n📈 EMA50: {ema50:.2f}$ / EMA200: {ema200:.2f}$\n🧱 Support: {support:.2f}$ / Résistance: {resistance:.2f}$\n\n🎯 TP1: {tp1:.2f}$\n🎯 TP2: {tp2:.2f}$\n🛑 SL: {sl:.2f}$\n⚖️ Ratio: 1 pour {ratio:.1f}\n\n✅ Raison: {raison}\n\n⚠️ Si le prix touche le SL, tu sors."
             send_telegram(msg)
-        else:
-            if datetime.now().minute < 15:
-                send_telegram(f"💛 V5 GOLD en vie - {kin_time} Kin - Or: {price:.2f}$ | RSI: {rsi:.1f} | Pas de signal.")
-
     except Exception as e:
         print("Erreur check:", e)
 
-if __name__ == "__main__":
+def bot_loop():
     send_telegram("✅ V5 GOLD LIVE - Bot à 3 conditions + TP/SL activé")
     while True:
         check_signal()
         time.sleep(900)
+
+if __name__ == "__main__":
+    threading.Thread(target=bot_loop, daemon=True).start()
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
