@@ -1,7 +1,7 @@
 import os, threading, urllib.request, urllib.parse, time, json
 from flask import Flask
 from datetime import datetime
-import pytz
+
 
 web_app = Flask(__name__)
 @web_app.route('/')
@@ -32,7 +32,8 @@ def get_gold():
     except:
         return None
 
-kin = pytz.timezone("Africa/Kinshasa")
+from datetime import timezone, timedelta
+kin = timezone(timedelta(hours=1))
 send(f"✅ V4 GOLD LIVE - {datetime.now(kin).strftime('%H:%M')} Kin - Bot relance")
 sent_briefing_today = ""
 
