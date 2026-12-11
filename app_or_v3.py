@@ -109,5 +109,4 @@ def check_signal():
             signal = "VENTE"
             sl = round(resistance + 15, 2) if price > resistance * 0.99 else round(ema50 + 25, 2)
             tp1 = round(price - 40, 2)
-            tp2 = round(price - 75, 2)
-            raison = f"Tendance baissière (Prix < EMA200) + RSI {rsi:.1f} réchauffé + Rejet sur Résistance {resistance:.2f}$ / EMA50
+            raison = "VENTE : Prix < EMA200 + RSI OK + Rejet resistance"
