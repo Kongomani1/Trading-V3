@@ -104,7 +104,7 @@ def check_signal():
             sl = round(support - 15, 2) if price < support * 1.01 else round(ema50 - 25, 2)
             tp1 = round(price + 40, 2)
             tp2 = round(price + 75, 2)
-            raison = f"Tendance haussière (Prix > EMA200) + RSI {rsi:.1f} refroidi + Rejet sur Support {support:.2f}$ / EMA50 {ema50:.2f}$"
+          raison = "ACHAT : Prix > EMA200 + RSI OK + Rejet support" 
         elif cond_vente_1 and cond_vente_2 and cond_vente_3:
             signal = "VENTE"
             sl = round(resistance + 15, 2) if price > resistance * 0.99 else round(ema50 + 25, 2)
